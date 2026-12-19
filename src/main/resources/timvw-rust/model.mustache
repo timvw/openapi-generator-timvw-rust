@@ -323,7 +323,8 @@ pub enum {{{classname}}} {
 {{!-- for non-enum schemas --}}
 {{^isEnum}}
 {{^discriminator}}
-{{#vendorExtensions.x-rust-has-byte-array}}#[serde_as]
+{{#vendorExtensions.x-rust-allow-trait-method-names}}#[allow(clippy::should_implement_trait)]
+{{/vendorExtensions.x-rust-allow-trait-method-names}}{{#vendorExtensions.x-rust-has-byte-array}}#[serde_as]
 {{/vendorExtensions.x-rust-has-byte-array}}#[derive(Clone, {{#vendorExtensions.x-rust-derive-default}}Default, {{/vendorExtensions.x-rust-derive-default}}Debug, PartialEq, Serialize, Deserialize{{#bonBuilders}}, bon::Builder{{/bonBuilders}})]
 {{#bonBuilders}}
 #[builder(state_mod = {{#bonSnake}}{{{classname}}}Builder{{/bonSnake}}, finish_fn(vis = "", name = build_internal))]

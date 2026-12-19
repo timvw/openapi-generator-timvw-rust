@@ -1,0 +1,35 @@
+openapi: 3.1.0
+info:
+  title: Fields named like std trait methods
+  version: 1.0.0
+paths:
+  /tools:
+    post:
+      operationId: updateTools
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncrementalToolUpdateParam"
+      responses:
+        "204":
+          description: Updated
+components:
+  schemas:
+    # The OpenAI spec of 2026-12: the builder's setters add() and remove().
+    IncrementalToolUpdateParam:
+      type: object
+      properties:
+        add:
+          type: array
+          items:
+            type: string
+        remove:
+          type: array
+          items:
+            type: string
+    Plain:
+      type: object
+      properties:
+        name:
+          type: string

@@ -804,6 +804,9 @@ public class TimvwRustCodegen extends RustCodegenBase {
                     validation.skippedPatterns().size());
         }
         DefaultRules.mark(objs);
+        if (bonBuilders) {
+            markTraitMethodSetters(objs);
+        }
         Imports.markModels(objs);
         documentedModels.addAll(DocLinks.markModels(objs));
         modelFiles.putAll(modelFiles(objs));
@@ -1338,6 +1341,37 @@ public class TimvwRustCodegen extends RustCodegenBase {
         InlineModelResolverAccess.flatten(openAPI, inlineSchemaNameMapping(), inlineSchemaOption());
         failOnCollisions(NameCollisions.afterFlattening(openAPI, plan.sites(), this::toModelName,
                 this::toModelFilename));
+    }
+
+    /**
+     * The method names of clippy's {@code should_implement_trait}: a bon setter of a field with one of these names
+     * ({@code add: Option<Vec<Tool>>} has {@code fn add(self, value)}) fails {@code clippy -D warnings} although the
+     * name is the spec's. Such a model gets {@code #[allow(clippy::should_implement_trait)]}, which bon carries over
+     * to the builder.
+     */
+    static final Set<String> TRAIT_METHOD_NAMES = Set.of("add", "as_mut", "as_ref", "bitand", "bitor", "bitxor",
+            "borrow", "borrow_mut", "clone", "cmp", "default", "deref", "deref_mut", "div", "drop", "eq", "from_iter",
+            "from_str", "hash", "index", "index_mut", "into_iter", "mul", "neg", "next", "not", "rem", "shl", "shr",
+            "sub");
+
+    /** Vendor extension of a model whose builder has a setter named like a std trait method. */
+    static final String ALLOW_TRAIT_METHOD_NAMES = "x-rust-allow-trait-method-names";
+
+    private static void markTraitMethodSetters(Map<String, ModelsMap> objs) {
+        for (ModelsMap models : objs.values()) {
+            for (ModelMap model : models.getModels()) {
+                CodegenModel cm = model.getModel();
+                if (cm == null || cm.isEnum || cm.vars == null) {
+                    continue;
+                }
+                for (CodegenProperty cp : cm.vars) {
+                    if (cp.name != null && TRAIT_METHOD_NAMES.contains(cp.name)) {
+                        cm.vendorExtensions.put(ALLOW_TRAIT_METHOD_NAMES, true);
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     private static void failOnCollisions(List<String> collisions) {

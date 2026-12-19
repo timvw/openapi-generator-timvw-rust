@@ -34,6 +34,9 @@ client repositories' scripts.
   2026-12-09 has `Model` (an object) and `model` (a string), both `Model` in `model.rs`; with `model=ImageModel` the
   client generates again. An entry for a schema that is not in the spec fails. See
   [`schemaRenames`](options.md#schemarenames).
+- **A model with a field named like a std trait method allows clippy's `should_implement_trait`.** Its bon setter
+  (`add` of `IncrementalToolUpdateParam` in the OpenAI spec of December 2026) failed `clippy -D warnings`; the model now
+  carries `#[allow(clippy::should_implement_trait)]`, which bon carries over to the builder.
 
 ## 0.41.0
 

@@ -257,7 +257,7 @@ class UnknownOptionsTest {
             // openai: scripts/generator-config.json
             "packageName,packageVersion,dateLibrary,titleNaming,multipartHelper,apiLintAllows,"
                     + "userAgentFromPackage,webhookModule,webhookModuleReexport,resetQueryParameterStyle,"
-                    + "typedEventStreams,contentTypeMethods,preprocessedSpecFile,stringIdSchemas,stringIdProperties,"
+                    + "typedEventStreams,contentTypeMethods,preprocessedSpecFile,schemaRenames,stringIdSchemas,stringIdProperties,"
                     + "stringProperties,fileProperties,deepObjectQueryParameters",
             // langfuse: scripts/generate-openapi-client.sh
             "packageName,packageVersion,dateLibrary,typedEnumParameters,deprecatedAttributes",

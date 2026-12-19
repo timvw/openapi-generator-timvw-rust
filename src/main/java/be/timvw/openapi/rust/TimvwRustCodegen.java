@@ -54,8 +54,8 @@ import java.util.SortedSet;
  *   <li>a required nullable model field is built with {@code name.map(Box::new)} in {@code new()} rather than an
  *       if-let/else expression (Milestone 2.2);</li>
  *   <li>spec rules run before naming (Milestone 2.3, see {@link SpecRules}): generic repairs of constructs the stock
- *       generator mishandles, and the options {@code webhookModule}, {@code webhookModuleReexport},
- *       {@code stringIdSchemas}, {@code stringIdProperties}, {@code stringProperties}, {@code optionalProperties},
+ *       generator mishandles, and the options {@code schemaRenames}, {@code webhookModule},
+ *       {@code webhookModuleReexport}, {@code stringIdSchemas}, {@code stringIdProperties}, {@code stringProperties}, {@code optionalProperties},
  *       {@code deepObjectQueryParameters} and {@code resetQueryParameterStyle} for decisions a client takes about its spec;</li>
  *   <li>{@code apiLintAllows} and {@code userAgentFromPackage} shape the API modules (Milestone 2.6);
  *       {@code Error::ResponseError} always holds {@code Box<ResponseContent<T>>} (the former {@code boxResponseError},
@@ -108,6 +108,8 @@ public class TimvwRustCodegen extends RustCodegenBase {
     public static final String WEBHOOK_MODULE = "webhookModule";
     /** {@code default_api} re-exports the webhook module (for clients that had webhooks there before). */
     public static final String WEBHOOK_MODULE_REEXPORT = "webhookModuleReexport";
+    /** {@code Old=New} component schemas renamed, with every reference to them, before the other spec rules. */
+    public static final String SCHEMA_RENAMES = "schemaRenames";
     /** Component schemas rendered as {@code String}. */
     public static final String STRING_ID_SCHEMAS = "stringIdSchemas";
     /** Property names rendered as {@code String} wherever an id schema or a union of them types them. */
@@ -413,6 +415,7 @@ public class TimvwRustCodegen extends RustCodegenBase {
     private boolean titleNaming = true;
     private String webhookModule;
     private boolean webhookModuleReexport;
+    private Map<String, String> schemaRenames = new LinkedHashMap<>();
     private List<String> stringIdSchemas = new ArrayList<>();
     private List<String> stringIdProperties = new ArrayList<>();
     private List<String> stringProperties = new ArrayList<>();
@@ -545,6 +548,11 @@ public class TimvwRustCodegen extends RustCodegenBase {
         cliOptions.add(CliOption.newBoolean(WEBHOOK_MODULE_REEXPORT,
                 "With webhookModule: default_api re-exports the webhook module, keeping the paths of clients that "
                         + "had webhooks there", false));
+        cliOptions.add(CliOption.newString(SCHEMA_RENAMES,
+                "Old=New entries: component schemas renamed, and every reference to them, before the other spec "
+                        + "rules and the naming, so that two schemas that would get one Rust name (Model and model) "
+                        + "can both be generated. The other options name the new name. A schema that is not in the "
+                        + "spec, or a new name that already is, fails generation"));
         cliOptions.add(CliOption.newString(STRING_ID_SCHEMAS,
                 "Component schemas rendered as String (model and voice id unions, say). Entries are separated by "
                         + "'|', ';' or whitespace on the command line, or given as a JSON list in a config file"));
@@ -1028,6 +1036,7 @@ public class TimvwRustCodegen extends RustCodegenBase {
             throw new IllegalArgumentException(String.format("%s: %s needs %s", GENERATOR_NAME,
                     WEBHOOK_MODULE_REEXPORT, WEBHOOK_MODULE));
         }
+        schemaRenames = SchemaRenames.parse(SpecRules.propertyEntries(additionalProperties.get(SCHEMA_RENAMES)));
         stringIdSchemas = SpecRules.entries(additionalProperties.get(STRING_ID_SCHEMAS));
         stringIdProperties = SpecRules.entries(additionalProperties.get(STRING_ID_PROPERTIES));
         stringProperties = SpecRules.propertyEntries(additionalProperties.get(STRING_PROPERTIES));
@@ -1248,6 +1257,17 @@ public class TimvwRustCodegen extends RustCodegenBase {
         // properties of the same object (names inherited through allOf). The result is then parsed again as the
         // CLI parses its input and takes the place of the document the generator holds.
         OpenAPI working = getInputSpec() != null ? parseFile(getInputSpec(), false) : reparse(openAPI, false);
+        if (!schemaRenames.isEmpty()) {
+            // Before every other rule, so that they, the naming and the collision checks see the new names.
+            boolean v31 = working.getOpenapi() != null
+                    && new org.openapitools.codegen.utils.SemVer(working.getOpenapi()).atLeast("3.1.0");
+            List<String> renamed = new ArrayList<>();
+            String json = SchemaRenames.apply(serialize(working),
+                    v31 ? io.swagger.v3.core.util.Json31.mapper() : io.swagger.v3.core.util.Json.mapper(),
+                    schemaRenames, renamed);
+            renamed.forEach(r -> LOGGER.info("{}: {}", GENERATOR_NAME, r));
+            working = parse(json, false);
+        }
         for (String where : NullSchemas.rewrite(working)) {
             LOGGER.info("{}: read a schema of only null, or of any value or null, as any value at {}",
                     GENERATOR_NAME, where);

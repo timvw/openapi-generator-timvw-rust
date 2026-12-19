@@ -36,7 +36,7 @@ Value types:
 | [Types and naming](#types-and-naming) | `dateLibrary`, `bonBuilders`, `titleNaming`, `typedEnumParameters`, `deprecatedAttributes` |
 | [Functions and modules](#functions-and-modules) | `responseFunctions`, `supportMultipleResponses`, `useSerdePathToError`, `contentTypeMethods`, `typedEventStreams`, `validateMethods` |
 | [Helpers](#helpers) | `multipartHelper`, `pruneAllHelpers` |
-| [Adapting a spec](#adapting-a-spec) | `stringIdSchemas`, `stringIdProperties`, `stringProperties`, `optionalProperties`, `fileProperties`, `deepObjectQueryParameters`, `resetQueryParameterStyle`, `webhookModule`, `webhookModuleReexport` |
+| [Adapting a spec](#adapting-a-spec) | `schemaRenames`, `stringIdSchemas`, `stringIdProperties`, `stringProperties`, `optionalProperties`, `fileProperties`, `deepObjectQueryParameters`, `resetQueryParameterStyle`, `webhookModule`, `webhookModuleReexport` |
 | [Debugging](#debugging) | `unionPlanFile`, `preprocessedSpecFile` |
 
 Every option belongs to the models (any target), to the client or to the server; an option of a target that is not in
@@ -585,6 +585,30 @@ Tests: [`ExtraRulesTest`](../src/test/java/be/timvw/openapi/rust/ExtraRulesTest.
 ## Adapting a spec
 
 These are for a spec whose shape does not fit as it is.
+
+### `schemaRenames`
+
+list of `Old=New`, empty by default. Renames component schemas, and points every reference at the new name, before the
+other spec rules and the naming run. It is for two schemas that would get one Rust name (type or file) and differ:
+generation fails on those (`different schemas would produce the same Rust name`), because the generator does not pick
+one of them, and an entry says what one of them is called instead.
+
+```json
+{ "schemaRenames": ["model=ImageModel"] }
+```
+
+The OpenAI spec of 2026-12-09 has `Model` (the model object) and `model` (the string an image response names its model
+with); both are `Model` in `model.rs`. With the entry, `Model` is the struct and `ImageModel`, only a string, has no
+model of its own: a field that references it is a `String`.
+
+The rename reaches every `$ref` (a property, a union branch, a parameter, a response, a webhook, a pointer into the
+schema such as `#/components/schemas/model/properties/id`) and the `discriminator` mappings that name the schema. The
+other options (`stringIdSchemas`, `stringProperties`, ...) name the new name. An entry fails generation when the spec
+has no schema of the old name (the spec changed: remove the entry), when the new name already is a schema, or when two
+entries rename one schema or rename to one name. `--model-name-mappings` is not enough for this: it names the type but
+keeps the schema's file, so the two still share `model.rs`.
+
+Tests: [`SchemaRenamesTest`](../src/test/java/be/timvw/openapi/rust/SchemaRenamesTest.java).
 
 ### `stringIdSchemas`
 

@@ -1,0 +1,48 @@
+openapi: 3.1.0
+info:
+  title: Two schemas with one Rust name (the OpenAI spec of 2026-12-09)
+  version: 1.0.0
+paths:
+  /models/{model}:
+    get:
+      operationId: retrieveModel
+      parameters:
+        - name: model
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Model"
+  /images:
+    post:
+      operationId: createImage
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImagesResponse"
+components:
+  schemas:
+    # Both are Model in Rust; they differ, so the generator does not pick one.
+    Model:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+    model:
+      type: string
+      description: The model used to generate the image.
+    ImagesResponse:
+      type: object
+      properties:
+        model:
+          $ref: "#/components/schemas/model"

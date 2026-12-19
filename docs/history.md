@@ -26,6 +26,15 @@ and keeps rustdoc from trying every builder's `IsComplete` on every type; 0.41 s
 table [below](#what-the-generator-renders-differently-from--g-rust) records what each rendering replaced in the
 client repositories' scripts.
 
+## 0.43.0
+
+- **`schemaRenames` renames component schemas.** `Old=New` entries rename a schema, and point every reference and
+  discriminator mapping at the new name, before the other spec rules and the naming. It is for two different schemas
+  that get one Rust name, which fails generation because the generator does not pick one of them: the OpenAI spec of
+  2026-12-09 has `Model` (an object) and `model` (a string), both `Model` in `model.rs`; with `model=ImageModel` the
+  client generates again. An entry for a schema that is not in the spec fails. See
+  [`schemaRenames`](options.md#schemarenames).
+
 ## 0.41.0
 
 - **Breaking: a client's webhook function sends to `base_path` itself.** A webhook of the spec (`webhooks`, OpenAPI

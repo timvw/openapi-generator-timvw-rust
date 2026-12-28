@@ -30,6 +30,11 @@ final class TitleNaming {
     /**
      * Removes the title from every component schema and from every array schema in the document.
      *
+     * <p>The parser shares one instance between identical schemas and the normalizer replaces a component
+     * {@code anyOf: [string, null]} by its string branch, so a component can be the very instance that is a branch of
+     * other unions. The title is the name of their variant, which is pinned: otherwise a component elsewhere in the
+     * spec renames the variants of unrelated unions.</p>
+     *
      * @return the JSON-pointer-like locations whose title was removed, in document order
      */
     static List<String> stripNamingTitles(OpenAPI openAPI) {
@@ -38,10 +43,14 @@ final class TitleNaming {
         if (openAPI.getComponents() == null || openAPI.getComponents().getSchemas() == null) {
             return stripped;
         }
+        Set<Schema<?>> branches = UnionRules.inlineBranches(openAPI);
         for (Map.Entry<String, Schema> entry : openAPI.getComponents().getSchemas().entrySet()) {
             String where = "#/components/schemas/" + entry.getKey();
             Schema<?> schema = entry.getValue();
             if (schema.getTitle() != null) {
+                if (branches.contains(schema)) {
+                    UnionRules.pinTitle(schema);
+                }
                 schema.setTitle(null);
                 stripped.add(where);
             }

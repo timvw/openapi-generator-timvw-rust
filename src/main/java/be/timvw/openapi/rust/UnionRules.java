@@ -114,12 +114,35 @@ final class UnionRules {
                 if (branches != null) {
                     for (Schema<?> b : branches) {
                         if (b.get$ref() == null && b.getTitle() != null && MultipartRules.hasType(b, "array")) {
-                            b.addExtension(VARIANT_NAME, b.getTitle());
+                            pinTitle(b);
                         }
                     }
                 }
             }
         });
+    }
+
+    /** Pins the title of a branch as its variant name, for a title that is removed before naming. */
+    static void pinTitle(Schema<?> branch) {
+        branch.addExtension(VARIANT_NAME, branch.getTitle());
+    }
+
+    /** The instances that are an inline branch of a union anywhere in the document. */
+    @SuppressWarnings("rawtypes")
+    static Set<Schema<?>> inlineBranches(OpenAPI openAPI) {
+        Set<Schema<?>> inline = Collections.newSetFromMap(new IdentityHashMap<>());
+        SpecRules.forEachSchema(openAPI, s -> {
+            for (List<Schema> branches : Arrays.asList(s.getOneOf(), s.getAnyOf())) {
+                if (branches != null) {
+                    for (Schema<?> b : branches) {
+                        if (b.get$ref() == null) {
+                            inline.add(b);
+                        }
+                    }
+                }
+            }
+        });
+        return inline;
     }
 
     /**

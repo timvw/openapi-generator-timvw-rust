@@ -72,6 +72,68 @@ class TitleNamingTest {
         assertEquals("Part", union.getTitle());
     }
 
+    @Test
+    void aComponentThatIsAlsoABranchKeepsTheVariantName() {
+        StringSchema text = new StringSchema();
+        text.setTitle("Text");
+        ComposedSchema union = new ComposedSchema();
+        union.addAnyOfItem(text);
+        union.addAnyOfItem(new ObjectSchema());
+        StringSchema alone = new StringSchema();
+        alone.setTitle("Alone");
+        OpenAPI openAPI = new OpenAPI().components(new Components()
+                .addSchemas("Union", union).addSchemas("cursor", text).addSchemas("Alone", alone));
+
+        TitleNaming.stripNamingTitles(openAPI);
+
+        assertNull(text.getTitle());
+        assertEquals("Text", text.getExtensions().get(UnionRules.VARIANT_NAME));
+        assertNull(alone.getTitle());
+        assertNull(alone.getExtensions());
+    }
+
+    /** A nullable string component must not rename the variants of a union it has nothing to do with. */
+    @Test
+    void aNullableStringComponentDoesNotRenameTheVariantsOfOtherUnions() throws IOException {
+        String spec = """
+                openapi: 3.1.0
+                info: {title: t, version: "1"}
+                paths: {}
+                components:
+                  schemas:
+                    Personality:
+                      anyOf:
+                        - type: string
+                        - type: string
+                          enum: [friendly, pragmatic]
+                    Holder:
+                      type: object
+                      properties:
+                        personality: {$ref: '#/components/schemas/Personality'}
+                """;
+        String cursor = """
+                    first_id:
+                      anyOf:
+                        - type: string
+                        - type: 'null'
+                """;
+        String without = personality("without", spec);
+        assertTrue(without.contains("    Text(String),"), without);
+        assertEquals(without, personality("with", spec + cursor));
+    }
+
+    private String personality(String name, String spec) throws IOException {
+        Path input = Files.writeString(output.resolve(name + ".yaml"), spec);
+        Path dir = output.resolve(name);
+        new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName(TimvwRustCodegen.GENERATOR_NAME)
+                .setInputSpec(input.toString())
+                .setOutputDir(dir.toString())
+                .setAdditionalProperties(Map.of("packageName", "titles", TimvwRustCodegen.TITLE_NAMING, "false"))
+                .toClientOptInput()).generate();
+        return Files.readString(dir.resolve("src/models/personality.rs"));
+    }
+
     @TempDir
     Path output;
 

@@ -26,6 +26,13 @@ and keeps rustdoc from trying every builder's `IsComplete` on every type; 0.41 s
 table [below](#what-the-generator-renders-differently-from--g-rust) records what each rendering replaced in the
 client repositories' scripts.
 
+## 0.43.1
+
+- **A component elsewhere in the spec no longer renames union variants.** With `titleNaming=false`, a nullable string
+  component (`anyOf: [string, null]`) could take the name of the string variant of other unions with it: when the
+  OpenAI spec of 2026-12-23 added `first_id` and `last_id`, `PersonalityEnum::Text` and ten others became `String`.
+  They are `Text` again.
+
 ## 0.43.0
 
 - **`schemaRenames` renames component schemas.** `Old=New` entries rename a schema, and point every reference and
